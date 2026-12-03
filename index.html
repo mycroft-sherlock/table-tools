@@ -3,8 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>表格工具 · 浏览器里用的 CSV 清洗与对比</title>
-<meta name="description" content="免费的 CSV 表格工具：清洗数据、去重、拆列、两表对比找差异。全程在浏览器里跑，文件不上传，不用安装。">
+<title>表格工具 · 浏览器里用的 CSV 清洗与对比（免安装）</title>
+<meta name="description" content="免费的 CSV 表格工具：清洗数据、去重、拆列、两表对比找差异。全程在浏览器里跑，文件不上传，不用安装。可直接替代 VLOOKUP 做对账。">
+<meta name="keywords" content="CSV清洗,表格对比,去重,CSV去重,vlookup替代,两表对比,找差异,GBK乱码,Excel,浏览器工具,免安装">
+<meta name="author" content="mycroft-sherlock">
+<link rel="canonical" href="https://mycroft-sherlock.github.io/table-tools/">
+<meta name="theme-color" content="#fbfbfd">
+<meta name="robots" content="index,follow">
+
+<!-- 社交分享卡片 -->
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mycroft-sherlock.github.io/table-tools/">
+<meta property="og:title" content="表格工具 · 浏览器里用的 CSV 清洗与对比">
+<meta property="og:description" content="清洗脏表、两张表对比找差异。文件不上传，不用安装，断网也能用。">
+<meta property="og:image" content="https://mycroft-sherlock.github.io/table-tools/img/cleaner.png">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="表格工具 · 浏览器里用的 CSV 清洗与对比">
+<meta name="twitter:description" content="清洗脏表、两张表对比找差异。文件不上传，不用安装，断网也能用。">
+<meta name="twitter:image" content="https://mycroft-sherlock.github.io/table-tools/img/cleaner.png">
+
+<!-- 结构化数据：让搜索引擎理解这是两个能直接用的工具 -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "name": "表格工具",
+  "description": "浏览器里运行的 CSV 清洗与对比工具，数据不上传。",
+  "itemListElement": [
+    {
+      "@type": "SoftwareApplication",
+      "position": 1,
+      "name": "表格清洗器",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any (browser)",
+      "url": "https://mycroft-sherlock.github.io/table-tools/cleaner.html",
+      "description": "CSV 去重、删空行、去空格、拆列、排序、查找替换、分组汇总，自动识别 GBK 编码，导出带 BOM 的 CSV。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+      "featureList": "去重,删空行,去首尾空格,拆列,合并列,排序,查找替换,分组汇总,GBK自动识别"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "position": 2,
+      "name": "表格对比器",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any (browser)",
+      "url": "https://mycroft-sherlock.github.io/table-tools/diff.html",
+      "description": "按主键对比两张表，找出只在A、只在B、值不同、重复主键。替代 VLOOKUP 做对账。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+      "featureList": "按列名对齐,值差异定位到列,数值容差,重复主键检测,导出对比报告"
+    }
+  ]
+}
+</script>
 <style>
   :root{
     --bg:#fbfbfd; --card:#fff; --line:#e3e5ea; --line-soft:#eef0f4;
