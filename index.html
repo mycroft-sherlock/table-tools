@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表格工具 · 浏览器里用的 CSV 清洗与对比</title>
+<meta name="description" content="免费的 CSV 表格工具：清洗数据、去重、拆列、两表对比找差异。全程在浏览器里跑，文件不上传，不用安装。">
+<style>
+  :root{
+    --bg:#fbfbfd; --card:#fff; --line:#e3e5ea; --line-soft:#eef0f4;
+    --ink:#15171c; --ink-2:#4a4f5a; --ink-3:#868c99;
+    --accent:#2f6fed; --accent-soft:#eaf1fe;
+    --ok:#137a4b; --ok-soft:#e8f7ee;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:15.5px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:0 20px 90px;
+  }
+  .wrap{max-width:960px;margin:0 auto}
+
+  header{padding:64px 0 40px;text-align:center}
+  .badge{
+    display:inline-flex;align-items:center;gap:7px;background:var(--ok-soft);color:var(--ok);
+    font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;margin-bottom:22px;
+  }
+  h1{font-size:40px;line-height:1.15;letter-spacing:-.025em;font-weight:800;margin-bottom:16px}
+  @media(max-width:600px){h1{font-size:30px}}
+  .lede{font-size:17.5px;color:var(--ink-2);max-width:620px;margin:0 auto;line-height:1.6}
+  .lede b{color:var(--ink);font-weight:700}
+
+  .tools{display:flex;flex-direction:column;gap:22px;margin-top:8px}
+  .tool{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    overflow:hidden;display:grid;grid-template-columns:300px 1fr;
+  }
+  @media(max-width:720px){.tool{grid-template-columns:1fr}}
+  .tool .shot{background:#f7f8fa;display:flex;align-items:center;justify-content:center;padding:16px}
+  .tool .shot img{width:100%;max-width:270px;height:auto;border-radius:9px;border:1px solid var(--line);display:block}
+  .tool .info{padding:26px 28px;display:flex;flex-direction:column;gap:11px}
+  .tool h2{font-size:21px;font-weight:750;letter-spacing:-.01em}
+  .tool .why{font-size:14.5px;color:var(--ink-2);line-height:1.6}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .tag{font-size:12.5px;font-weight:600;color:var(--ink-2);background:var(--line-soft);padding:4px 10px;border-radius:7px}
+  .acts{display:flex;gap:9px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+  .btn{
+    font:inherit;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;
+    padding:10px 18px;border-radius:9px;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);transition:.13s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn:hover{border-color:#c9ced8;background:#fafbfc}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#2860d8;border-color:#2860d8}
+
+  .trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-top:34px}
+  .tcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+  .tcard .t{font-size:14.5px;font-weight:700;margin-bottom:5px}
+  .tcard .d{font-size:13.5px;color:var(--ink-2);line-height:1.55}
+
+  .cta{
+    margin-top:34px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:30px 28px;text-align:center;
+  }
+  .cta h3{font-size:19px;font-weight:750;margin-bottom:9px}
+  .cta p{font-size:14.5px;color:var(--ink-2);max-width:560px;margin:0 auto 16px;line-height:1.6}
+  .mail{font-size:15.5px;font-weight:700;color:var(--accent);text-decoration:none}
+  .mail:hover{text-decoration:underline}
+
+  footer{margin-top:44px;text-align:center;font-size:13px;color:var(--ink-3);line-height:1.8}
+  footer a{color:var(--ink-2)}
+  code{background:var(--line-soft);padding:1px 6px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">● 文件不上传 · 不用安装 · 打开就能用</div>
+    <h1>表格工具</h1>
+    <p class="lede">
+      两个在浏览器里跑的 CSV 工具：<b>洗干净</b>，或者<b>找出两张表差在哪</b>。<br>
+      不上传文件，不装软件，不需要注册。
+    </p>
+  </header>
+
+  <div class="tools">
+
+    <article class="tool">
+      <div class="shot"><img src="img/cleaner.png" alt="表格清洗器界面"></div>
+      <div class="info">
+        <h2>表格清洗器</h2>
+        <p class="why">
+          从系统导出的表：重复行删不完、空行满屏、单元格前后带空格、
+          中文打开全是乱码、一列地址想拆成两列 —— 拖进去点几下就好。
+        </p>
+        <div class="tags">
+          <span class="tag">去重</span><span class="tag">删空行</span><span class="tag">去空格</span>
+          <span class="tag">拆列 / 合并列</span><span class="tag">排序</span><span class="tag">查找替换</span>
+          <span class="tag">分组汇总</span><span class="tag">GBK 自动识别</span>
+        </div>
+        <div class="acts">
+          <a class="btn primary" href="cleaner.html">打开试试 →</a>
+          <a class="btn" href="https://raw.githubusercontent.com/mycroft-sherlock/table-tools/main/cleaner.html" download>下载离线版</a>
+        </div>
+      </div>
+    </article>
+
+    <article class="tool">
+      <div class="shot"><img src="img/diff.png" alt="表格对比器界面"></div>
+      <div class="info">
+        <h2>表格对比器</h2>
+        <p class="why">
+          两张表要核对：哪些单一边有一边没有、哪些金额对不上、有没有单号重复的。
+          不用写 VLOOKUP，也不会像 VLOOKUP 那样<b>静默取错行还不报错</b>。
+        </p>
+        <div class="tags">
+          <span class="tag">按列名对齐</span><span class="tag">值差异定位到列</span>
+          <span class="tag">数值容差</span><span class="tag">重复单号检测</span>
+          <span class="tag">导出对比报告</span>
+        </div>
+        <div class="acts">
+          <a class="btn primary" href="diff.html">打开试试 →</a>
+          <a class="btn" href="https://raw.githubusercontent.com/mycroft-sherlock/table-tools/main/diff.html" download>下载离线版</a>
+        </div>
+      </div>
+    </article>
+
+  </div>
+
+  <div class="trust">
+    <div class="tcard">
+      <div class="t">文件不会离开你的电脑</div>
+      <div class="d">全部在浏览器里算。按 F12 打开 Network，你看不到任何请求。断网也照样能用。</div>
+    </div>
+    <div class="tcard">
+      <div class="t">不用安装，不用注册</div>
+      <div class="d">就是一个 HTML 文件。下载后双击，用什么浏览器打开都行，换电脑拷过去也能用。</div>
+    </div>
+    <div class="tcard">
+      <div class="t">能力是测出来的</div>
+      <div class="d">清洗器 30 条单测 + 18 条浏览器自检，对比器 22 条单测 + 20 条浏览器自检，全部通过。</div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <h3>有更具体的活？</h3>
+    <p>
+      批量处理几百个文件、按你们公司的规则分类、多表交叉核对、接你们的系统自动跑 ——
+      这些成品工具做不到的部分，可以单独做。
+    </p>
+    <a class="mail" href="mailto:zqc080224@outlook.com">zqc080224@outlook.com</a>
+  </div>
+
+  <footer>
+    纯前端 · 无追踪 · 无 Cookie · 无后端<br>
+    <span style="opacity:.72">不支持 .xlsx，请在 Excel 里「另存为 → CSV UTF-8」后再拖入</span><br><br>
+    <a href="https://github.com/mycroft-sherlock/table-tools">GitHub 源码</a>
+  </footer>
+
+</div>
+</body>
+</html>
