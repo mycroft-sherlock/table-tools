@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表格清洗器 · 本地处理，数据不上传</title>
+<style>
+  :root{
+    --bg:#fbfbfd; --card:#fff; --line:#e3e5ea; --line-soft:#eef0f4;
+    --ink:#15171c; --ink-2:#4a4f5a; --ink-3:#868c99;
+    --accent:#2f6fed; --accent-soft:#eaf1fe;
+    --warn:#b45309; --warn-soft:#fff6e6;
+    --ok:#137a4b; --ok-soft:#e8f7ee;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+
+  header{margin-bottom:24px}
+  h1{font-size:24px;font-weight:650;letter-spacing:-.01em;margin:0 0 6px}
+  .sub{color:var(--ink-2);font-size:14px;margin:0}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:var(--ok-soft);color:var(--ok);
+    font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;
+    margin-left:8px;vertical-align:2px;
+  }
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+
+  /* ---------------- 拖放区 ---------------- */
+  #drop{
+    border:1.5px dashed var(--line);border-radius:var(--radius);
+    padding:44px 20px;text-align:center;cursor:pointer;
+    transition:border-color .15s, background .15s;
+    background:var(--card);
+  }
+  #drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+  #drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  #drop .big{font-size:16px;font-weight:600;margin-bottom:6px}
+  #drop .small{color:var(--ink-3);font-size:13px}
+  #file{display:none}
+
+  /* ---------------- 状态条 ---------------- */
+  #stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .stat{background:var(--line-soft);border-radius:9px;padding:8px 13px;min-width:82px}
+  .stat .k{display:block;font-size:11px;color:var(--ink-3);letter-spacing:.02em}
+  .stat .v{display:block;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+  .stat.dup .v{color:var(--warn)}
+
+  .meta{font-size:12.5px;color:var(--ink-3);margin-top:10px}
+  .meta code{background:var(--line-soft);padding:1px 5px;border-radius:4px;font-size:12px}
+
+  /* ---------------- 工具区 ---------------- */
+  .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+  details.group{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+  details.group[open]{border-color:var(--line)}
+  summary{
+    cursor:pointer;padding:12px 15px;font-weight:600;font-size:14px;
+    list-style:none;display:flex;align-items:center;gap:8px;
+    user-select:none;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"›";color:var(--ink-3);font-size:16px;transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  .body{padding:0 15px 15px;display:flex;flex-direction:column;gap:9px}
+
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row.between{justify-content:space-between}
+  label.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+
+  button{
+    font:inherit;font-size:13.5px;font-weight:550;
+    background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;
+    padding:7px 13px;cursor:pointer;transition:.12s;
+  }
+  button:hover:not(:disabled){border-color:#c9ced8;background:#fafbfc}
+  button:active:not(:disabled){transform:translateY(.5px)}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover:not(:disabled){background:#2860d8;border-color:#2860d8}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink-2);padding:7px 9px}
+  button.ghost:hover:not(:disabled){background:var(--line-soft);border-color:transparent}
+
+  input[type=text],input[type=number],select{
+    font:inherit;font-size:13.5px;padding:7px 10px;
+    border:1px solid var(--line);border-radius:8px;background:#fff;
+    min-width:0;color:var(--ink);
+  }
+  input[type=text]:focus,input[type=number]:focus,select:focus{
+    outline:2px solid var(--accent-soft);border-color:var(--accent);
+  }
+  input.grow{flex:1 1 120px}
+  input.tiny{width:64px}
+
+  /* ---------------- 预览 ---------------- */
+  .tablewrap{max-height:440px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+  th,td{padding:7px 11px;text-align:left;white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line-soft)}
+  thead th{
+    position:sticky;top:0;z-index:1;
+    background:#f7f8fa;font-weight:600;font-size:12.5px;color:var(--ink-2);
+    border-bottom:1px solid var(--line);
+  }
+  tbody tr:nth-child(even){background:#fcfcfd}
+  tbody tr:hover{background:var(--accent-soft)}
+  td.num{font-variant-numeric:tabular-nums}
+  .empty{color:var(--ink-3);text-align:center;padding:24px}
+
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);
+    background:#15171c;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:9px;
+    opacity:0;transition:.22s;pointer-events:none;z-index:99;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  .hidden{display:none !important}
+  .hint{font-size:12.5px;color:var(--ink-3);line-height:1.5}
+  footer{margin-top:36px;text-align:center;font-size:12.5px;color:var(--ink-3)}
+  footer a{color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>表格清洗器<span class="badge">● 数据不上传</span></h1>
+    <p class="sub">拖入 CSV / TSV，清洗后导出。全程在你的浏览器里跑，文件不发给任何服务器。</p>
+  </header>
+
+  <div id="drop">
+    <div class="big">把 CSV / TSV / TXT 拖到这里</div>
+    <div class="small">或点击选择文件 · 自动识别 GBK 编码 · 支持逗号 / 制表符 / 分号</div>
+    <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv,text/plain">
+  </div>
+
+  <div id="workspace" class="hidden">
+
+    <div class="card">
+      <div id="stats"></div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <div class="card">
+      <div class="groups">
+
+        <details class="group" open>
+          <summary>清洗</summary>
+          <div class="body">
+            <div class="row">
+              <button data-act="dedupe">去重复行</button>
+              <button data-act="dropEmpty">删空行</button>
+              <button data-act="trim">去首尾空格</button>
+            </div>
+            <div class="row">
+              <span class="hint" style="flex:1">按指定列去重：</span>
+              <select id="dedupeCol"><option value="">（整行判断）</option></select>
+              <button data-act="dedupeCol">执行</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>列</summary>
+          <div class="body">
+            <div class="row">
+              <select id="splitCol"></select>
+              <input type="text" id="splitSep" class="tiny" placeholder="分隔符" maxlength="4">
+              <button data-act="split">拆列</button>
+            </div>
+            <div class="row">
+              <span class="hint" style="flex:1">合并（填列序号，逗号分隔）：</span>
+              <input type="text" id="mergeIdx" class="tiny" placeholder="0,1">
+              <input type="text" id="mergeSep" class="tiny" placeholder="连接符">
+              <button data-act="merge">合并</button>
+            </div>
+            <div class="row">
+              <span class="hint" style="flex:1">删除列（序号逗号分隔）：</span>
+              <input type="text" id="dropIdx" class="tiny" placeholder="2,5">
+              <button data-act="dropCol">删除</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>排序</summary>
+          <div class="body">
+            <div class="row">
+              <select id="sortCol"></select>
+              <label class="chk"><input type="checkbox" id="sortNum"> 按数值</label>
+              <label class="chk"><input type="checkbox" id="sortDesc"> 降序</label>
+              <button data-act="sort">排序</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>查找替换</summary>
+          <div class="body">
+            <div class="row">
+              <input type="text" id="find" class="grow" placeholder="查找">
+              <input type="text" id="repl" class="grow" placeholder="替换为">
+              <label class="chk"><input type="checkbox" id="isRegex"> 正则</label>
+              <button data-act="replace">执行</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>分组汇总</summary>
+          <div class="body">
+            <div class="row">
+              <select id="groupCol"></select>
+              <select id="valueCol"></select>
+              <button data-act="group">汇总</button>
+            </div>
+            <div class="hint">按第一列分组，对第二列求和 / 计数 / 平均值。</div>
+          </div>
+        </details>
+
+        <details class="group">
+          <summary>其他</summary>
+          <div class="body">
+            <div class="row">
+              <label class="chk"><input type="checkbox" id="hasHeader" checked> 首行是表头</label>
+            </div>
+            <div class="row">
+              <button data-act="undo" id="undoBtn" disabled>撤销上一步</button>
+              <button data-act="reset" class="ghost">还原原始数据</button>
+            </div>
+          </div>
+        </details>
+
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between" style="margin-bottom:12px">
+        <strong style="font-size:14px">预览</strong>
+        <div class="row">
+          <button data-act="export" class="primary">导出 CSV（Excel 直接打开）</button>
+          <button data-act="pick" class="ghost">换一个文件</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table id="preview"></table></div>
+      <div class="meta" id="previewNote"></div>
+    </div>
+
+  </div>
+
+  <footer>
+    单文件工具 · 无网络请求 · 无追踪 · 关掉页面数据就没了（记得导出）<br>
+    <span style="opacity:.7">不支持 .xlsx，请在 Excel 里「另存为 → CSV UTF-8」后再拖进来</span>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+/**
+ * Excel/CSV 清洗器 · 核心逻辑
+ *
+ * 纯函数、零依赖、可在 Node 与浏览器中运行。
+ * 拆分出来是为了能在 Node 里跑真实单元测试，再内联进单文件 HTML。
+ */
+
+/* ------------------------------------------------------------------ 解析 */
+
+/**
+ * RFC 4180 解析。支持引号包裹、转义双引号、引号内换行、CRLF/LF/CR。
+ * @param {string} text
+ * @param {string} delimiter 单字符分隔符
+ * @returns {string[][]}
+ */
+function parseCSV(text, delimiter = ',') {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1); // 去 BOM
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"' && field === '') { inQuotes = true; continue; }
+    if (ch === delimiter) { row.push(field); field = ''; continue; }
+    if (ch === '\r') {
+      if (text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+      continue;
+    }
+    if (ch === '\n') {
+      row.push(field); rows.push(row); row = []; field = '';
+      continue;
+    }
+    field += ch;
+  }
+
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+
+  // 丢掉完全空的尾行
+  while (rows.length && rows[rows.length - 1].every((c) => c === '')) rows.pop();
+  return rows;
+}
+
+/**
+ * 猜分隔符：按候选符在首行的出现次数投票，要求各行列数一致。
+ * @param {string} text
+ * @returns {string}
+ */
+function detectDelimiter(text) {
+  const candidates = [',', '\t', ';', '|'];
+  const sample = text.slice(0, 20000).split(/\r\n|\n|\r/).slice(0, 20);
+  let best = ',';
+  let bestScore = -1;
+
+  for (const d of candidates) {
+    let consistent = 0;
+    let count = 0;
+    for (const line of sample) {
+      if (!line) continue;
+      const n = line.split(d).length - 1;
+      if (n > 0) { consistent++; count += n; }
+    }
+    const score = consistent * 100 + count;
+    if (score > bestScore) { bestScore = score; best = d; }
+  }
+  return best;
+}
+
+/**
+ * 序列化为 CSV。含分隔符/引号/换行的字段自动加引号。
+ * @param {string[][]} rows
+ * @param {string} delimiter
+ * @returns {string}
+ */
+function toCSV(rows, delimiter = ',') {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const s = cell == null ? '' : String(cell);
+          return s.includes(delimiter) || s.includes('"') || s.includes('\n') || s.includes('\r')
+            ? `"${s.replace(/"/g, '""')}"`
+            : s;
+        })
+        .join(delimiter),
+    )
+    .join('\r\n');
+}
+
+/** 加 UTF-8 BOM —— Excel 打开中文不乱码的关键。 */
+function addBOM(text) {
+  return '\ufeff' + text;
+}
+
+/* ------------------------------------------------------------------ 清洗 */
+
+function keyOf(row, cols) {
+  return cols.length ? cols.map((i) => row[i] ?? '').join('\u0001') : row.join('\u0001');
+}
+
+/** 去重。cols 为空数组表示按整行。 */
+function dedupe(rows, cols = [], hasHeader = true) {
+  const head = hasHeader ? rows.slice(0, 1) : [];
+  const body = hasHeader ? rows.slice(1) : rows;
+  const seen = new Set();
+  const out = [];
+  for (const r of body) {
+    const k = keyOf(r, cols);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    out.push(r);
+  }
+  return [...head, ...out];
+}
+
+/** 删除所有单元格都为空的行。 */
+function dropEmptyRows(rows) {
+  return rows.filter((r) => r.some((c) => c != null && String(c).trim() !== ''));
+}
+
+/** 去首尾空格 + 全角空格 + 不可见字符。 */
+function trimCells(rows) {
+  return rows.map((r) =>
+    r.map((c) => (c == null ? '' : String(c).replace(/^[\s\u3000\ufeff]+|[\s\u3000\ufeff]+$/g, ''))),
+  );
+}
+
+/**
+ * 按分隔符把某列拆成多列。
+ * @param {string[][]} rows
+ * @param {number} col
+ * @param {string} sep
+ * @param {boolean} hasHeader
+ * @param {string[]} newNames 新列名（不足则自动补）
+ */
+function splitColumn(rows, col, sep, hasHeader = true, newNames = []) {
+  if (!sep || !rows.length) return rows;
+
+  // 列数 = 所有数据行拆开后段数的**最大值**。
+  // 不能只看第一行：真实数据里第一行往往恰好不含分隔符（比如城市是"北京"
+  // 而第三行是"上海-浦东"），只看第一行会把列数算成 1。
+  const bodyStart = hasHeader ? 1 : 0;
+  let n = 1;
+  for (let i = bodyStart; i < rows.length; i++) {
+    const len = String(rows[i][col] ?? '').split(sep).length;
+    if (len > n) n = len;
+  }
+  if (!rows.length) return rows;
+
+  const out = rows.map((r) => {
+    const parts = String(r[col] ?? '').split(sep);
+    // 补齐到 n 列：没有分隔符的行（比如"北京"）也要占满位置，
+    // 否则后面的列会整体左移，整张表错位。
+    while (parts.length < n) parts.push('');
+    parts.length = n; // 超出的部分丢弃，保证列数恒定
+    return [...r.slice(0, col), ...parts, ...r.slice(col + 1)];
+  });
+
+  if (hasHeader) {
+    const origin = rows[0][col] ?? `列${col + 1}`;
+    const names = [];
+    for (let k = 0; k < n; k++) names.push(newNames[k] || `${origin}_${k + 1}`);
+    out[0] = [...rows[0].slice(0, col), ...names, ...rows[0].slice(col + 1)];
+  }
+  return out;
+}
+
+/** 合并多列为单列。 */
+function mergeColumns(rows, indices, sep = ' ', hasHeader = true, name = '') {
+  if (!indices.length) return rows;
+  const out = rows.map((r, ri) => {
+    const merged = indices.map((i) => r[i] ?? '').join(sep);
+    const rest = r.filter((_, i) => !indices.includes(i));
+    const insertAt = Math.min(...indices);
+    const res = [...rest];
+    res.splice(insertAt, 0, merged);
+    if (ri === 0 && hasHeader) res[insertAt] = name || indices.map((i) => r[i]).join('+');
+    return res;
+  });
+  return out;
+}
+
+/** 只保留指定列。 */
+function selectColumns(rows, indices) {
+  if (!indices.length) return rows;
+  return rows.map((r) => indices.map((i) => r[i] ?? ''));
+}
+
+/** 按列排序。numeric=true 时按数值比较（无法解析的排最后）。 */
+function sortRows(rows, col, desc = false, hasHeader = true, numeric = false) {
+  const head = hasHeader ? rows.slice(0, 1) : [];
+  const body = hasHeader ? rows.slice(1) : rows;
+  const num = (v) => {
+    const n = parseFloat(String(v ?? '').replace(/[,%\s]/g, ''));
+    return Number.isNaN(n) ? null : n;
+  };
+  const sorted = body.slice().sort((a, b) => {
+    const x = a[col] ?? '';
+    const y = b[col] ?? '';
+    let c;
+    if (numeric) {
+      const nx = num(x), ny = num(y);
+      if (nx === null && ny === null) c = 0;
+      else if (nx === null) return 1;
+      else if (ny === null) return -1;
+      else c = nx - ny;
+    } else {
+      c = String(x).localeCompare(String(y), 'zh-Hans-CN', { numeric: true });
+    }
+    return desc ? -c : c;
+  });
+  return [...head, ...sorted];
+}
+
+/** 全局查找替换。regex=true 时 find 按正则解释。 */
+function replaceAll(rows, find, repl, regex = false, hasHeader = true) {
+  if (!find) return rows;
+  const re = regex ? new RegExp(find, 'g') : null;
+  const apply = (s) => {
+    const v = s == null ? '' : String(s);
+    return re ? v.replace(re, repl) : v.split(find).join(repl);
+  };
+  return rows.map((r, ri) => (ri === 0 && hasHeader ? r.slice() : r.map(apply)));
+}
+
+/** 删除指定列。 */
+function dropColumns(rows, indices) {
+  return rows.map((r) => r.filter((_, i) => !indices.includes(i)));
+}
+
+/* ------------------------------------------------------------------ 汇总 */
+
+/**
+ * 按某列分组并对另一列求和/计数/平均。
+ * @returns {{group:string, count:number, sum:number, avg:number}[]}
+ */
+function groupBy(rows, groupCol, valueCol, hasHeader = true) {
+  const body = hasHeader ? rows.slice(1) : rows;
+  const map = new Map();
+  for (const r of body) {
+    const g = r[groupCol] ?? '';
+    const raw = String(r[valueCol] ?? '').replace(/[,%\s]/g, '');
+    const v = parseFloat(raw);
+    const e = map.get(g) || { group: g, count: 0, sum: 0, _n: 0 };
+    e.count += 1;
+    if (!Number.isNaN(v)) { e.sum += v; e._n += 1; }
+    map.set(g, e);
+  }
+  return [...map.values()]
+    .map((e) => ({ group: e.group, count: e.count, sum: e.sum, avg: e._n ? e.sum / e._n : 0 }))
+    .sort((a, b) => b.sum - a.sum);
+}
+
+/** 统计：行数、列数、非空单元格数、疑似重复行数。 */
+function stats(rows, hasHeader = true) {
+  const body = hasHeader ? rows.slice(1) : rows;
+  const cols = rows.length ? Math.max(...rows.map((r) => r.length)) : 0;
+  let filled = 0;
+  let total = 0;
+  for (const r of body) for (const c of r) { total++; if (String(c ?? '').trim() !== '') filled++; }
+  const seen = new Set();
+  let dup = 0;
+  for (const r of body) { const k = r.join('\u0001'); if (seen.has(k)) dup++; else seen.add(k); }
+  return { rows: body.length, cols, filled, total, dup };
+}
+
+/* ============================ 应用层 ============================ */
+
+const $ = (s) => document.querySelector(s);
+const state = {
+  raw: null,        // 原始二维数组（不可变）
+  rows: null,       // 当前二维数组
+  history: [],
+  fileName: '',
+  encoding: '',
+  delimiter: ',',
+  hasHeader: true,
+  dims: [],
+  colNames: [],
+};
+
+const MAX_PREVIEW = 200;
+
+/* ---------- 编码检测：中文 CSV 大量是 GBK ---------- */
+function decodeBuffer(buf) {
+  let utf8 = '';
+  try { utf8 = new TextDecoder('utf-8').decode(buf); } catch { utf8 = ''; }
+  const bad = (utf8.match(/\uFFFD/g) || []).length;
+  if (bad > 0) {
+    try {
+      const gbk = new TextDecoder('gbk').decode(buf);
+      if (!(gbk.match(/\uFFFD/g) || []).length) return { text: gbk, enc: 'GBK' };
+    } catch { /* 浏览器不支持 gbk 时退回 utf-8 */ }
+  }
+  return { text: utf8, enc: 'UTF-8' };
+}
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('show'), 1900);
+}
+
+function snapshot() {
+  state.history.push(state.rows.map((r) => r.slice()));
+  if (state.history.length > 20) state.history.shift();
+  $('#undoBtn').disabled = state.history.length === 0;
+}
+
+function loadRows(rows) {
+  state.rows = rows;
+  state.dims = rows.length ? Array.from({ length: Math.max(...rows.map((r) => r.length)) }, (_, i) => i) : [];
+  state.colNames = state.hasHeader && rows.length
+    ? state.dims.map((i) => (rows[0][i] ?? '').trim() || `列${i + 1}`)
+    : state.dims.map((i) => `列${i + 1}`);
+  fillSelects();
+  render();
+}
+
+function fillSelects() {
+  const opts = state.colNames
+    .map((n, i) => `<option value="${i}">${escapeHtml(n)}</option>`)
+    .join('');
+  for (const id of ['#dedupeCol', '#splitCol', '#sortCol', '#groupCol', '#valueCol']) {
+    const el = $(id);
+    el.innerHTML = (id === '#dedupeCol' ? '<option value="">（整行判断）</option>' : '') + opts;
+  }
+  if (state.colNames.length > 1) $('#valueCol').value = '1';
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function render() {
+  const rows = state.rows || [];
+  const s = stats(rows, state.hasHeader);
+
+  $('#stats').innerHTML = `
+    <div class="stat"><span class="k">数据行</span><span class="v">${s.rows}</span></div>
+    <div class="stat"><span class="k">列数</span><span class="v">${s.cols}</span></div>
+    <div class="stat"><span class="k">非空单元格</span><span class="v">${s.filled}</span></div>
+    <div class="stat dup"><span class="k">重复行</span><span class="v">${s.dup}</span></div>`;
+
+  $('#meta').innerHTML = `文件：<code>${escapeHtml(state.fileName)}</code> · 编码 <code>${state.encoding}</code> · 分隔符 <code>${state.delimiter === '\t' ? 'Tab' : state.delimiter}</code>`;
+
+  const head = state.hasHeader && rows.length ? rows[0] : null;
+  const body = state.hasHeader ? rows.slice(1) : rows;
+  const shown = body.slice(0, MAX_PREVIEW);
+
+  let html = '';
+  if (head) {
+    html += '<thead><tr>' + head.map((c) => `<th>${escapeHtml(c)}</th>`).join('') + '</tr></thead>';
+  } else if (shown.length) {
+    html += '<thead><tr>' + shown[0].map((_, i) => `<th>列${i + 1}</th>`).join('') + '</tr></thead>';
+  }
+  html += '<tbody>';
+  if (!shown.length) {
+    html += `<tr><td class="empty" colspan="${Math.max(1, s.cols)}">没有数据</td></tr>`;
+  } else {
+    for (const r of shown) {
+      html += '<tr>' + r.map((c) => {
+        const v = c ?? '';
+        const cls = /^-?[\d,]+(\.\d+)?$/.test(String(v).trim()) && String(v).trim() !== '' ? 'num' : '';
+        return `<td class="${cls}" title="${escapeHtml(v)}">${escapeHtml(v)}</td>`;
+      }).join('') + '</tr>';
+    }
+  }
+  html += '</tbody>';
+  $('#preview').innerHTML = html;
+
+  $('#previewNote').textContent = body.length > MAX_PREVIEW
+    ? `预览前 ${MAX_PREVIEW} 行（共 ${body.length} 行，导出时是完整的）`
+    : '';
+}
+
+/* ---------------------- 文件读取 ---------------------- */
+async function handleFile(file) {
+  if (!file) return;
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const { text, enc } = decodeBuffer(buf);
+  if (!text.trim()) { toast('文件是空的'); return; }
+
+  const delim = detectDelimiter(text);
+  let rows = parseCSV(text, delim);
+
+  // 单列且带引号的，可能是 Excel 导出的怪格式；不强求，直接提示
+  state.raw = rows.map((r) => r.slice());
+  state.fileName = file.name;
+  state.encoding = enc;
+  state.delimiter = delim;
+  state.history = [];
+  $('#undoBtn').disabled = true;
+  $('#workspace').classList.remove('hidden');
+  loadRows(rows.map((r) => r.slice()));
+  toast(`已读取 ${rows.length} 行 · ${enc}`);
+}
+
+/* ---------------------- 操作分发 ---------------------- */
+const actions = {
+  dedupe() {
+    snapshot();
+    state.rows = dedupe(state.rows, [], state.hasHeader);
+    loadRows(state.rows);
+    toast('已去重（整行）');
+  },
+  dedupeCol() {
+    const v = $('#dedupeCol').value;
+    if (v === '') return actions.dedupe();
+    snapshot();
+    state.rows = dedupe(state.rows, [Number(v)], state.hasHeader);
+    loadRows(state.rows);
+    toast(`已按「${state.colNames[Number(v)]}」去重`);
+  },
+  dropEmpty() {
+    snapshot();
+    state.rows = dropEmptyRows(state.rows);
+    loadRows(state.rows);
+    toast('已删除空行');
+  },
+  trim() {
+    snapshot();
+    state.rows = trimCells(state.rows);
+    loadRows(state.rows);
+    toast('已去除首尾空格');
+  },
+  split() {
+    const col = Number($('#splitCol').value);
+    const sep = $('#splitSep').value;
+    if (!sep) return toast('先填分隔符，比如 - 或 /');
+    snapshot();
+    state.rows = splitColumn(state.rows, col, sep, state.hasHeader);
+    loadRows(state.rows);
+    toast('已拆列');
+  },
+  merge() {
+    const idx = $('#mergeIdx').value.split(/[,，\s]+/).filter((x) => x !== '').map(Number).filter((n) => !Number.isNaN(n));
+    if (idx.length < 2) return toast('至少填两列，比如 0,1');
+    snapshot();
+    state.rows = mergeColumns(state.rows, idx, $('#mergeSep').value, state.hasHeader);
+    loadRows(state.rows);
+    toast('已合并');
+  },
+  dropCol() {
+    const idx = $('#dropIdx').value.split(/[,，\s]+/).filter((x) => x !== '').map(Number).filter((n) => !Number.isNaN(n));
+    if (!idx.length) return toast('填要删的列序号');
+    snapshot();
+    state.rows = dropColumns(state.rows, idx);
+    loadRows(state.rows);
+    toast('已删除列');
+  },
+  sort() {
+    snapshot();
+    state.rows = sortRows(state.rows, Number($('#sortCol').value), $('#sortDesc').checked, state.hasHeader, $('#sortNum').checked);
+    loadRows(state.rows);
+    toast('已排序');
+  },
+  replace() {
+    const f = $('#find').value;
+    if (!f) return toast('先填查找内容');
+    snapshot();
+    state.rows = replaceAll(state.rows, f, $('#repl').value, $('#isRegex').checked, state.hasHeader);
+    loadRows(state.rows);
+    toast('已替换');
+  },
+  group() {
+    const g = groupBy(state.rows, Number($('#groupCol').value), Number($('#valueCol').value), state.hasHeader);
+    snapshot();
+    state.hasHeader = true;
+    state.rows = [['分组', '条数', '合计', '平均'], ...g.map((x) => [x.group, String(x.count), String(Math.round(x.sum * 100) / 100), String(Math.round(x.avg * 100) / 100)])];
+    loadRows(state.rows);
+    toast('已生成汇总表');
+  },
+  undo() {
+    const prev = state.history.pop();
+    if (prev) {
+      state.rows = prev;
+      loadRows(state.rows);
+      $('#undoBtn').disabled = state.history.length === 0;
+      toast('已撤销');
+    }
+  },
+  reset() {
+    snapshot();
+    state.hasHeader = $('#hasHeader').checked = true;
+    loadRows(state.raw.map((r) => r.slice()));
+    toast('已还原');
+  },
+  pick() { $('#file').click(); },
+  export() {
+    const csv = addBOM(toCSV(state.rows, state.delimiter === '\t' ? ',' : state.delimiter));
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = state.fileName.replace(/\.(csv|tsv|txt)$/i, '') + '_已清洗.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('已导出');
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const fn = actions[btn.dataset.act];
+  if (fn) { try { fn(); } catch (err) { toast('出错了：' + err.message); } }
+});
+
+// 表头开关
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'hasHeader') {
+    state.hasHeader = e.target.checked;
+    loadRows(state.rows);
+  }
+});
+
+// 拖放
+const drop = $('#drop');
+drop.addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', (e) => handleFile(e.target.files[0]));
+for (const ev of ['dragenter', 'dragover']) {
+  drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); });
+}
+for (const ev of ['dragleave', 'drop']) {
+  drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); });
+}
+drop.addEventListener('drop', (e) => {
+  const f = e.dataTransfer.files[0];
+  if (f) handleFile(f);
+});
+</script>
+</body>
+</html>
