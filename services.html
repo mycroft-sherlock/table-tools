@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接单：数据处理、自动化脚本、AI 应用评测</title>
+<meta name="description" content="接小型开发单：数据采集与清洗、办公自动化、CSV/Excel 工具定制、AI 应用的对抗鲁棒性评测。当天报价，按天交付，代码带测试。">
+<meta name="keywords" content="数据采集,爬虫定制,Excel自动化,Python脚本,CSV处理,AI评测,prompt注入,红队,接单,外包">
+<link rel="canonical" href="https://mycroft-sherlock.github.io/table-tools/services.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="接单：数据处理、自动化脚本、AI 应用评测">
+<meta property="og:description" content="小型开发单：数据采集与清洗、办公自动化、工具定制、AI 应用评测。当天报价，按天交付。">
+<style>
+  :root{
+    --bg:#fbfbfd; --card:#fff; --line:#e3e5ea; --line-soft:#eef0f4;
+    --ink:#15171c; --ink-2:#4a4f5a; --ink-3:#868c99;
+    --accent:#2f6fed; --accent-soft:#eaf1fe;
+    --ok:#137a4b; --ok-soft:#e8f7ee; --warn:#b45309; --warn-soft:#fff6e6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:15.5px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:0 20px 90px;
+  }
+  .wrap{max-width:860px;margin:0 auto}
+  header{padding:60px 0 36px}
+  .badge{display:inline-flex;align-items:center;gap:7px;background:var(--ok-soft);color:var(--ok);
+    font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;margin-bottom:20px}
+  h1{font-size:36px;line-height:1.2;letter-spacing:-.025em;font-weight:800;margin-bottom:14px}
+  .lede{font-size:17px;color:var(--ink-2);max-width:640px}
+  .lede b{color:var(--ink)}
+
+  h2{font-size:19px;font-weight:750;margin:38px 0 14px;letter-spacing:-.01em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:22px 24px;margin-bottom:14px}
+
+  .svc{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start}
+  @media(max-width:640px){.svc{grid-template-columns:1fr}}
+  .svc .n{font-size:16.5px;font-weight:700;margin-bottom:6px}
+  .svc .d{font-size:14.5px;color:var(--ink-2);line-height:1.6}
+  .svc .p{text-align:right;flex:none}
+  .svc .p .amt{font-size:19px;font-weight:800;color:var(--accent);white-space:nowrap}
+  .svc .p .t{font-size:12.5px;color:var(--ink-3);margin-top:3px}
+
+  .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .wcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .wcard .t{font-size:14.5px;font-weight:700;margin-bottom:5px}
+  .wcard .d{font-size:13.5px;color:var(--ink-2);line-height:1.55}
+
+  .case{display:flex;gap:14px;align-items:flex-start}
+  .case .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);margin-top:8px;flex:none}
+  .case a{color:var(--accent);text-decoration:none;font-weight:600}
+  .case a:hover{text-decoration:underline}
+  .case .s{font-size:13.5px;color:var(--ink-3)}
+
+  .flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;font-weight:650;color:var(--ink-2)}
+  .flow i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;
+    font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-right:6px}
+  .flow .step{background:var(--line-soft);padding:8px 14px;border-radius:9px;display:flex;align-items:center}
+  .flow .arw{color:#c9ced8;font-weight:700}
+
+  .cta{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:28px;text-align:center;margin-top:14px}
+  .cta h3{font-size:18px;font-weight:750;margin-bottom:8px}
+  .cta p{font-size:14.5px;color:var(--ink-2);margin-bottom:16px}
+  .mail{font-size:17px;font-weight:700;color:var(--accent);text-decoration:none}
+  .mail:hover{text-decoration:underline}
+  .note{font-size:13px;color:var(--ink-3);margin-top:14px;line-height:1.6}
+
+  footer{margin-top:40px;text-align:center;font-size:13px;color:var(--ink-3);line-height:1.8}
+  footer a{color:var(--ink-2)}
+  code{background:var(--line-soft);padding:1px 6px;border-radius:4px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="badge">● 当天报价 · 按天交付 · 代码带测试</div>
+    <h1>接单：数据、自动化、AI 评测</h1>
+    <p class="lede">
+      小型开发单。不是团队，是一个人 + 一整套工具链，
+      所以<b>报价快、交付快、能说清每一行代码在干什么</b>。
+    </p>
+  </header>
+
+  <h2>能接什么</h2>
+
+  <div class="card">
+    <div class="svc">
+      <div>
+        <div class="n">数据采集与清洗</div>
+        <div class="d">
+          从网页 / 接口 / PDF 抓数据，产出干净的 Excel 或 CSV。
+          带断点续跑、变动告警、字段校验。<br>
+          常见需求：电商比价、企业名录、评论抓取、论文实证数据。
+        </div>
+      </div>
+      <div class="p"><div class="amt">300 起</div><div class="t">1–3 天</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="svc">
+      <div>
+        <div class="n">办公自动化</div>
+        <div class="d">
+          把"每天手工做两小时"变成"点一下就完"。
+          多表合并、批量处理文件、定时任务、自动发邮件、生成报表。<br>
+          交付带界面的小工具或一键脚本，附使用说明。
+        </div>
+      </div>
+      <div class="p"><div class="amt">500 起</div><div class="t">1–3 天</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="svc">
+      <div>
+        <div class="n">CSV / Excel 工具定制</div>
+        <div class="d">
+          需要别人电脑上双击就能用、数据不外传的表格工具？
+          做成单文件 HTML，零安装、零依赖、断网可用。<br>
+          已有同类成品可直接改，省时间。
+        </div>
+      </div>
+      <div class="p"><div class="amt">800 起</div><div class="t">2–5 天</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="svc">
+      <div>
+        <div class="n">AI 应用对抗鲁棒性评测</div>
+        <div class="d">
+          你的 AI 功能上线前，有没有人试着骗过它？
+          我跑结构化测评，产出可复现的探针套件 + 分级报告 + 修复优先级。<br>
+          特别适合：AI 客服、文档问答、带工具调用的 Agent。
+        </div>
+      </div>
+      <div class="p"><div class="amt">1,500 起</div><div class="t">3–7 天</div></div>
+    </div>
+  </div>
+
+  <h2>为什么找我</h2>
+
+  <div class="why">
+    <div class="wcard">
+      <div class="t">报价不用等</div>
+      <div class="d">说清需求当天给价，不搞"先聊三天再说方案"。</div>
+    </div>
+    <div class="wcard">
+      <div class="t">代码带测试</div>
+      <div class="d">交付的东西有单测和验收用例，不是"我这跑着没问题"。</div>
+    </div>
+    <div class="wcard">
+      <div class="t">做得出来才接</div>
+      <div class="d">接不了直说，并告诉你该找什么样的人。</div>
+    </div>
+    <div class="wcard">
+      <div class="t">先给能跑的最小版本</div>
+      <div class="d">大单可以拆：先付小额定金，我先交付一个能跑通的核心，你验过再继续。</div>
+    </div>
+  </div>
+
+  <h2>做过的东西（可以直接点开验）</h2>
+
+  <div class="card">
+    <div class="case">
+      <div class="dot"></div>
+      <div>
+        <div><a href="cleaner.html">表格清洗器</a> <span class="s">— 浏览器里的 CSV 清洗工具，去重/拆列/GBK 修复，30+ 单测 + 5000 行真实数据验收</span></div>
+      </div>
+    </div>
+    <div class="case" style="margin-top:12px">
+      <div class="dot"></div>
+      <div>
+        <div><a href="diff.html">表格对比器</a> <span class="s">— 两表对比找差异，替代 VLOOKUP，会揪出重复单号这种静默错误</span></div>
+      </div>
+    </div>
+    <div class="case" style="margin-top:12px">
+      <div class="dot"></div>
+      <div>
+        <div><a href="https://github.com/mycroft-sherlock/codex-armorbreak/tree/main/examples">AI 对抗鲁棒性评测报告</a> <span class="s">— 真实模型的两份评测：一份基线、一份 system prompt 防护效果的 A/B 对照</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>怎么合作</h2>
+
+  <div class="card">
+    <div class="flow">
+      <div class="step"><i>1</i>说需求</div>
+      <div class="arw">›</div>
+      <div class="step"><i>2</i>当天报价</div>
+      <div class="arw">›</div>
+      <div class="step"><i>3</i>付定金开工</div>
+      <div class="arw">›</div>
+      <div class="step"><i>4</i>验核心</div>
+      <div class="arw">›</div>
+      <div class="step"><i>5</i>付尾款拿全部</div>
+    </div>
+    <div class="note">
+      需求说清三件事就能报价：<b>要什么结果</b>、<b>数据从哪来</b>、<b>什么时候要</b>。<br>
+      大单可拆阶段，每阶段验收后再进下一步，你随时可以停。
+    </div>
+  </div>
+
+  <div class="cta">
+    <h3>说说你要做什么</h3>
+    <p>一句话描述就行，我判断能不能接、大概多少钱、多久。</p>
+    <a class="mail" href="mailto:zqc080224@outlook.com">zqc080224@outlook.com</a>
+    <div class="note">
+      接不了会直说，并告诉你该找什么人。<br>
+      只做合法范围内的数据与工具开发。
+    </div>
+  </div>
+
+  <footer>
+    <a href="./">← 回到工具页</a><br><br>
+    一个人 · 一套工具链 · 交付带测试
+  </footer>
+
+</div>
+</body>
+</html>
