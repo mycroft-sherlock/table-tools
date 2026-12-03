@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>表格对比器 · 找出两张表的不同</title>
+<style>
+  :root{
+    --bg:#fbfbfd; --card:#fff; --line:#e3e5ea; --line-soft:#eef0f4;
+    --ink:#15171c; --ink-2:#4a4f5a; --ink-3:#868c99;
+    --accent:#2f6fed; --accent-soft:#eaf1fe;
+    --warn:#b45309; --warn-soft:#fff6e6; --danger:#c2410c; --danger-soft:#fff2ec;
+    --ok:#137a4b; --ok-soft:#e8f7ee;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:32px 20px 80px;
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  header{margin-bottom:24px}
+  h1{font-size:24px;font-weight:650;letter-spacing:-.01em;margin:0 0 6px}
+  .sub{color:var(--ink-2);font-size:14px}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;background:var(--ok-soft);color:var(--ok);
+    font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;margin-left:8px;vertical-align:2px;
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+
+  /* 两个拖放槽 */
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  @media(max-width:720px){.pair{grid-template-columns:1fr}}
+  .slot{
+    border:1.5px dashed var(--line);border-radius:var(--radius);padding:26px 18px;text-align:center;
+    cursor:pointer;transition:.15s;background:var(--card);min-height:132px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  }
+  .slot:hover,.slot.over{border-color:var(--accent);background:var(--accent-soft)}
+  .slot.loaded{border-style:solid;border-color:var(--line);background:var(--card)}
+  .slot .tag{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--accent);background:var(--accent-soft);padding:2px 8px;border-radius:6px}
+  .slot .big{font-size:15.5px;font-weight:600}
+  .slot .small{color:var(--ink-3);font-size:12.5px}
+  .slot .file{font-size:13.5px;font-weight:600;word-break:break-all}
+  .slot .dims{font-size:12.5px;color:var(--ink-3)}
+  .slot input{display:none}
+
+  .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+  label.chk{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2);cursor:pointer}
+  input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);cursor:pointer}
+
+  button{
+    font:inherit;font-size:13.5px;font-weight:550;background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;transition:.12s;
+  }
+  button:hover:not(:disabled){border-color:#c9ced8;background:#fafbfc}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover:not(:disabled){background:#2860d8}
+  button.ghost{background:transparent;border-color:transparent;color:var(--ink-2)}
+  button.ghost:hover:not(:disabled){background:var(--line-soft)}
+  select{
+    font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;color:var(--ink);min-width:140px;
+  }
+  select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+
+  /* 结果概览 */
+  #overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .stat{border-radius:10px;padding:12px 14px;background:var(--line-soft)}
+  .stat .k{display:block;font-size:11.5px;color:var(--ink-3);margin-bottom:2px}
+  .stat .v{display:block;font-size:23px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+  .stat.a{background:var(--danger-soft);color:var(--danger)}
+  .stat.b{background:var(--warn-soft);color:var(--warn)}
+  .stat.c{background:#f5f0ff;color:#6d3fd1}
+  .stat.d{background:var(--ok-soft);color:var(--ok)}
+
+  .alert{
+    border-radius:10px;padding:11px 14px;font-size:13.5px;line-height:1.55;
+    background:var(--warn-soft);color:#8a4b00;border:1px solid #fbe3bd;margin-top:12px;
+  }
+  .alert b{font-weight:700}
+  .alert.danger{background:var(--danger-soft);color:#9a3412;border-color:#fed7c4}
+
+  /* 分段 */
+  details.seg{border:1px solid var(--line);border-radius:10px;margin-top:10px;overflow:hidden;background:var(--card)}
+  summary{
+    cursor:pointer;padding:11px 15px;font-weight:600;font-size:14px;list-style:none;
+    display:flex;align-items:center;gap:9px;user-select:none;
+  }
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"›";color:var(--ink-3);font-size:16px;transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+  summary .cnt{font-size:12.5px;font-weight:700;color:var(--ink-3);margin-left:auto;font-variant-numeric:tabular-nums}
+  .segbody{max-height:330px;overflow:auto;border-top:1px solid var(--line-soft)}
+
+  table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+  th,td{padding:7px 11px;text-align:left;white-space:nowrap;max-width:300px;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line-soft)}
+  thead th{position:sticky;top:0;background:#f7f8fa;font-size:12.5px;font-weight:600;color:var(--ink-2);z-index:1}
+  tbody tr:hover{background:var(--accent-soft)}
+  td.old{color:var(--danger);text-decoration:line-through;text-decoration-color:#e5b0a0}
+  td.new{color:var(--ok);font-weight:600}
+  .empty{color:var(--ink-3);text-align:center;padding:22px;font-size:13.5px}
+
+  #toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);
+    background:#15171c;color:#fff;font-size:13.5px;padding:10px 18px;border-radius:9px;
+    opacity:0;transition:.22s;pointer-events:none;z-index:99;
+  }
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .hidden{display:none !important}
+  footer{margin-top:34px;text-align:center;font-size:12.5px;color:var(--ink-3);line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>表格对比器<span class="badge">● 数据不上传</span></h1>
+    <p class="sub">两张表拖进来，自动找出：只在A、只在B、值不同、重复单号。不用写 VLOOKUP。</p>
+  </header>
+
+  <div class="pair">
+    <div class="slot" id="slotA">
+      <span class="tag">表 A</span>
+      <span class="big">拖入或点击选择</span>
+      <span class="small">通常是「系统导出」或「旧版」</span>
+      <input type="file" id="fileA" accept=".csv,.tsv,.txt,text/csv,text/plain">
+    </div>
+    <div class="slot" id="slotB">
+      <span class="tag">表 B</span>
+      <span class="big">拖入或点击选择</span>
+      <span class="small">通常是「手工表」或「新版」</span>
+      <input type="file" id="fileB" accept=".csv,.tsv,.txt,text/csv,text/plain">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="row">
+        <span style="font-size:13.5px;color:var(--ink-2)">按哪列匹配：</span>
+        <select id="keySel" disabled><option>先拖入表 A</option></select>
+        <label class="chk"><input type="checkbox" id="numTol" checked> 数值容差</label>
+        <label class="chk"><input type="checkbox" id="caseTol"> 忽略大小写</label>
+      </div>
+      <div class="row">
+        <button data-act="run" id="runBtn" class="primary" disabled>开始对比</button>
+        <button data-act="reset" class="ghost">重来</button>
+      </div>
+    </div>
+    <div class="sub" style="margin-top:10px;font-size:12.5px">
+      「数值容差」开启时，<code>1,200</code> 与 <code>1200.00</code> 视为相同——否则对账会满屏假差异。
+    </div>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card">
+      <div id="overview"></div>
+      <div id="alerts"></div>
+      <div class="row" style="margin-top:14px">
+        <button data-act="export" class="primary">导出对比报告（Excel 直接打开）</button>
+        <span class="sub" style="font-size:12.5px">报告是长表格式：状态 / 主键 / 列名 / 表A值 / 表B值</span>
+      </div>
+    </div>
+
+    <div id="segments"></div>
+  </div>
+
+  <footer>
+    单文件工具 · 无网络请求 · 关掉页面数据就没了（记得导出）<br>
+    <span style="opacity:.72">不支持 .xlsx，请在 Excel 里「另存为 → CSV UTF-8」后再拖入</span>
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+/**
+ * CSV 解析 / 序列化 · 共享层
+ *
+ * 提取自 products/csv-cleaner/core.mjs（该文件已由 30 条单测 + 18 条浏览器自检覆盖）。
+ * 这里保持同一份实现，供后续产品复用，避免多份 parseCSV 各自演化出不同行为。
+ *
+ * 纯函数、零依赖、Node 与浏览器通用。
+ */
+
+/**
+ * RFC 4180 解析。支持引号包裹、转义双引号、引号内换行、CRLF/LF/CR、BOM。
+ * @param {string} text
+ * @param {string} delimiter 单字符分隔符
+ * @returns {string[][]}
+ */
+function parseCSV(text, delimiter = ',') {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else {
+        field += ch;
+      }
+      continue;
+    }
+
+    if (ch === '"' && field === '') { inQuotes = true; continue; }
+    if (ch === delimiter) { row.push(field); field = ''; continue; }
+    if (ch === '\r') {
+      if (text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+      continue;
+    }
+    if (ch === '\n') {
+      row.push(field); rows.push(row); row = []; field = '';
+      continue;
+    }
+    field += ch;
+  }
+
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+
+  while (rows.length && rows[rows.length - 1].every((c) => c === '')) rows.pop();
+  return rows;
+}
+
+/**
+ * 猜分隔符：按候选符在样本行的出现次数投票。
+ * @param {string} text
+ * @returns {string}
+ */
+function detectDelimiter(text) {
+  const candidates = [',', '\t', ';', '|'];
+  const sample = text.slice(0, 20000).split(/\r\n|\n|\r/).slice(0, 20);
+  let best = ',';
+  let bestScore = -1;
+
+  for (const d of candidates) {
+    let consistent = 0;
+    let count = 0;
+    for (const line of sample) {
+      if (!line) continue;
+      const n = line.split(d).length - 1;
+      if (n > 0) { consistent++; count += n; }
+    }
+    const score = consistent * 100 + count;
+    if (score > bestScore) { bestScore = score; best = d; }
+  }
+  return best;
+}
+
+/**
+ * 序列化为 CSV。含分隔符/引号/换行的字段自动加引号。
+ * @param {string[][]} rows
+ * @param {string} delimiter
+ * @returns {string}
+ */
+function toCSV(rows, delimiter = ',') {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const s = cell == null ? '' : String(cell);
+          return s.includes(delimiter) || s.includes('"') || s.includes('\n') || s.includes('\r')
+            ? `"${s.replace(/"/g, '""')}"`
+            : s;
+        })
+        .join(delimiter),
+    )
+    .join('\r\n');
+}
+
+/** 加 UTF-8 BOM —— Excel 打开中文不乱码。 */
+function addBOM(text) {
+  return '\ufeff' + text;
+}
+
+/** 去首尾空格 + 全角空格 + 不可见字符。 */
+function trimCells(rows) {
+  return rows.map((r) =>
+    r.map((c) => (c == null ? '' : String(c).replace(/^[\s\u3000\ufeff]+|[\s\u3000\ufeff]+$/g, ''))),
+  );
+}
+
+/** 删除所有单元格都为空的行。 */
+function dropEmptyRows(rows) {
+  return rows.filter((r) => r.some((c) => c != null && String(c).trim() !== ''));
+}
+
+/**
+ * 两表对比 · 核心逻辑
+ *
+ * 解决的问题：Excel 里用 VLOOKUP 对账 —— 公式一错、区域一漏、格式一不一致，
+ * 结果就是错的，而且你很难发现它错了。
+ *
+ * 这个模块按**主键**对齐两张表，产出四类结果：
+ *   onlyA   只在表 A（表 B 里没有）
+ *   onlyB   只在表 B（表 A 里没有）
+ *   changed 两边都有主键，但某些列的值不同
+ *   same    完全一致
+ *
+ * 另外单独报告两个真实对账里最致命的问题：
+ *   dupA / dupB   同一主键在一张表里出现多次（会导致 VLOOKUP 取错行且不报错）
+ *   emptyKey      主键为空的行（会静默匹配到别的东西）
+ */
+
+/** 归一化单元格：去首尾空格、可选忽略大小写。 */
+function norm(v, ignoreCase) {
+  let s = String(v ?? '').replace(/^[\s\u3000\ufeff]+|[\s\u3000\ufeff]+$/g, '');
+  if (ignoreCase) s = s.toLowerCase();
+  return s;
+}
+
+/**
+ * 数值归一化：把 "1,200" / "1200.00" / "1 200" 视为同一个值。
+ * 对账场景里，格式化差异不算差异，否则会产出一堆假报警。
+ * @returns {number|null} 无法解析为数字时返回 null
+ */
+function toNumber(v) {
+  const s = String(v ?? '').replace(/[,%\s\u3000]/g, '').replace(/^\+/, '');
+  if (s === '') return null;
+  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** 两个单元格是否等价（数值优先，其次字符串）。 */
+function cellEqual(a, b, { ignoreCase = false, numericTolerant = true } = {}) {
+  const sa = norm(a, ignoreCase);
+  const sb = norm(b, ignoreCase);
+  if (sa === sb) return true;
+  if (!numericTolerant) return false;
+  if (sa === '' || sb === '') return false; // 空值不与 0 比较
+  const na = toNumber(sa);
+  const nb = toNumber(sb);
+  if (na !== null && nb !== null) return na === nb;
+  return false;
+}
+
+/**
+ * 按列名把两张表的列对齐。
+ * 表头存在时按列名匹配（两个表列顺序不同也能对）；
+ * 无表头时退化为按位置匹配。
+ * @returns {{name:string, aIdx:number, bIdx:number}[]}
+ */
+function alignColumns(headA, headB, hasHeader, ignoreCase = false) {
+  const cols = [];
+  if (hasHeader) {
+    headA.forEach((name, aIdx) => {
+      const target = norm(name, ignoreCase);
+      const bIdx = headB.findIndex((n) => norm(n, ignoreCase) === target);
+      cols.push({ name: String(name ?? ''), aIdx, bIdx });
+    });
+    // B 独有的列（A 里没有）也要报告，否则会漏掉新增字段
+    headB.forEach((name, bIdx) => {
+      const target = norm(name, ignoreCase);
+      if (!headA.some((n) => norm(n, ignoreCase) === target)) {
+        cols.push({ name: String(name ?? ''), aIdx: -1, bIdx });
+      }
+    });
+  } else {
+    const width = Math.max(headA.length, headB.length);
+    for (let i = 0; i < width; i++) {
+      cols.push({ name: `列${i + 1}`, aIdx: i, bIdx: i });
+    }
+  }
+  return cols;
+}
+
+/**
+ * 主流程。
+ * @param {string[][]} tableA
+ * @param {string[][]} tableB
+ * @param {object} opts
+ *   hasHeader       首行是否是表头（默认 true）
+ *   keyNameA/keyNameB  用哪个列名当主键（默认取第一列）
+ *   keyIndexA/keyIndexB 直接指定列序号（优先于名字）
+ *   ignoreCase      忽略大小写（默认 false）
+ *   numericTolerant 数值容差：1,200 与 1200 视为相同（默认 true）
+ *   includeSame     是否返回完全一致的行明细（默认 false，只计数）
+ */
+function diffTables(tableA, tableB, opts = {}) {
+  const {
+    hasHeader = true,
+    keyNameA = null,
+    keyNameB = null,
+    keyIndexA = null,
+    keyIndexB = null,
+    ignoreCase = false,
+    numericTolerant = true,
+    includeSame = false,
+  } = opts;
+
+  const A = trimCells(tableA);
+  const B = trimCells(tableB);
+
+  const headA = hasHeader ? (A[0] || []) : [];
+  const headB = hasHeader ? (B[0] || []) : [];
+  const bodyA = hasHeader ? A.slice(1) : A;
+  const bodyB = hasHeader ? B.slice(1) : B;
+
+  const cols = alignColumns(headA, headB, hasHeader, ignoreCase);
+
+  // 解析主键列。
+  // 关键：B 表的主键列**按 A 表主键的列名去找**，不能两边都默认"第 0 列"——
+  // 两个系统的导出常常列顺序不同（A: 订单号,客户,金额 / B: 金额,订单号,客户），
+  // 各取第 0 列会把「金额」当成主键，结果全错且不报错。
+  const keyIgnoreCase = opts.keyIgnoreCase !== false;
+
+  const pickA = () => {
+    if (keyIndexA !== null && keyIndexA !== undefined) return keyIndexA;
+    if (keyNameA) {
+      const i = headA.findIndex((n) => norm(n, ignoreCase) === norm(keyNameA, ignoreCase));
+      if (i >= 0) return i;
+    }
+    return 0;
+  };
+  const kA = pickA();
+  const keyName = hasHeader ? String(headA[kA] ?? `列${kA + 1}`) : `列${kA + 1}`;
+
+  const pickB = () => {
+    if (keyIndexB !== null && keyIndexB !== undefined) return keyIndexB;
+    if (keyNameB) {
+      const i = headB.findIndex((n) => norm(n, ignoreCase) === norm(keyNameB, ignoreCase));
+      if (i >= 0) return i;
+    }
+    if (hasHeader && keyName) {
+      const i = headB.findIndex((n) => norm(n, keyIgnoreCase) === norm(keyName, keyIgnoreCase));
+      if (i >= 0) return i;
+    }
+    return kA;
+  };
+  const kB = pickB();
+
+  // 建索引。
+  // 主键匹配归一化（keyIgnoreCase，见上方主键解析处），展示保留原始值。
+  const indexOf = (body, keyCol) => {
+    const map = new Map();
+    const dup = new Map();
+    const empty = [];
+    for (const r of body) {
+      const raw = String(r[keyCol] ?? '').replace(/^[\s\u3000\ufeff]+|[\s\u3000\ufeff]+$/g, '');
+      const k = norm(raw, keyIgnoreCase);
+      if (k === '') { empty.push(r); continue; }
+      if (map.has(k)) {
+        const e = dup.get(k);
+        if (e) e.count += 1;
+        else dup.set(k, { key: raw, count: 2 });
+      } else {
+        map.set(k, { row: r, key: raw });
+      }
+    }
+    return { map, dup, empty };
+  };
+
+  const ia = indexOf(bodyA, kA);
+  const ib = indexOf(bodyB, kB);
+
+  const onlyA = [];
+  const onlyB = [];
+  const changed = [];
+  const same = [];
+  let sameCount = 0;
+
+  // 遍历 A
+  for (const [k, entryA] of ia.map) {
+    const rowA = entryA.row;
+    if (!ib.map.has(k)) { onlyA.push({ key: entryA.key, row: rowA }); continue; }
+    const rowB = ib.map.get(k).row;
+    const cells = [];
+    for (const c of cols) {
+      if (c.aIdx === kA) continue;          // 主键本身不比
+      if (c.aIdx < 0 || c.bIdx < 0) continue; // 只在一侧存在的列，不算值差异
+      const va = rowA[c.aIdx] ?? '';
+      const vb = rowB[c.bIdx] ?? '';
+      if (!cellEqual(va, vb, { ignoreCase, numericTolerant })) {
+        cells.push({ name: c.name, a: String(va), b: String(vb) });
+      }
+    }
+    if (cells.length) changed.push({ key: entryA.key, rowA, rowB, cells });
+    else { sameCount++; if (includeSame) same.push({ key: entryA.key, row: rowA }); }
+  }
+
+  // 遍历 B，找出 A 里没有的
+  for (const [k, entryB] of ib.map) {
+    if (!ia.map.has(k)) onlyB.push({ key: entryB.key, row: entryB.row });
+  }
+
+  // 只在一侧存在的列（结构差异）
+  const structDiff = {
+    onlyInA: cols.filter((c) => c.bIdx < 0).map((c) => c.name),
+    onlyInB: cols.filter((c) => c.aIdx < 0).map((c) => c.name),
+  };
+
+  return {
+    keyName,
+    cols,
+    onlyA,
+    onlyB,
+    changed,
+    same,
+    sameCount,
+    dupA: [...ia.dup.values()],
+    dupB: [...ib.dup.values()],
+    emptyKeyA: ia.empty.length,
+    emptyKeyB: ib.empty.length,
+    structDiff,
+    stats: {
+      aRows: bodyA.length,
+      bRows: bodyB.length,
+      onlyA: onlyA.length,
+      onlyB: onlyB.length,
+      changed: changed.length,
+      same: sameCount,
+      dupA: ia.dup.size,
+      dupB: ib.dup.size,
+      emptyKeyA: ia.empty.length,
+      emptyKeyB: ib.empty.length,
+    },
+  };
+}
+
+/**
+ * 生成可导出的对比报告（长表格式，Excel 里能直接筛选）。
+ * 列：状态 / 主键 / 列名 / 表A值 / 表B值
+ */
+function toReportRows(diff) {
+  const rows = [['状态', '主键', '列名', '表A值', '表B值']];
+
+  for (const d of diff.dupA) {
+    rows.push(['主键重复(表A)', d.key, '(整行)', `出现 ${d.count} 次`, '']);
+  }
+  for (const d of diff.dupB) {
+    rows.push(['主键重复(表B)', d.key, '(整行)', '', `出现 ${d.count} 次`]);
+  }
+  if (diff.emptyKeyA) rows.push(['主键为空(表A)', '', '(整行)', `${diff.emptyKeyA} 行`, '']);
+  if (diff.emptyKeyB) rows.push(['主键为空(表B)', '', '(整行)', '', `${diff.emptyKeyB} 行`]);
+
+  for (const r of diff.onlyA) rows.push(['只在表A', r.key, '(整行)', '有', '缺']);
+  for (const r of diff.onlyB) rows.push(['只在表B', r.key, '(整行)', '缺', '有']);
+
+  for (const c of diff.changed) {
+    for (const cell of c.cells) {
+      rows.push(['值不同', c.key, cell.name, cell.a, cell.b]);
+    }
+  }
+
+  for (const n of diff.structDiff.onlyInA) rows.push(['列只在表A', '', n, '有', '缺']);
+  for (const n of diff.structDiff.onlyInB) rows.push(['列只在表B', '', n, '缺', '有']);
+
+  return rows;
+}
+
+/** 简洁摘要文本，用于页面顶部展示。 */
+function summarize(diff) {
+  const s = diff.stats;
+  const parts = [];
+  if (s.onlyA) parts.push(`只在表A ${s.onlyA} 行`);
+  if (s.onlyB) parts.push(`只在表B ${s.onlyB} 行`);
+  if (s.changed) parts.push(`值不同 ${s.changed} 行`);
+  if (s.dupA) parts.push(`表A重复主键 ${s.dupA} 个`);
+  if (s.dupB) parts.push(`表B重复主键 ${s.dupB} 个`);
+  if (s.emptyKeyA) parts.push(`表A空主键 ${s.emptyKeyA} 行`);
+  if (s.emptyKeyB) parts.push(`表B空主键 ${s.emptyKeyB} 行`);
+  if (!parts.length) return '两张表完全一致';
+  return parts.join(' · ');
+}
+
+/* ======================= 应用层 ======================= */
+
+const $ = (s) => document.querySelector(s);
+const state = { A: null, B: null, diff: null, result: null };
+
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function decodeBuffer(buf) {
+  let utf8 = '';
+  try { utf8 = new TextDecoder('utf-8').decode(buf); } catch { utf8 = ''; }
+  if ((utf8.match(/\uFFFD/g) || []).length > 0) {
+    try {
+      const gbk = new TextDecoder('gbk').decode(buf);
+      if (!(gbk.match(/\uFFFD/g) || []).length) return { text: gbk, enc: 'GBK' };
+    } catch { /* 不支持 gbk 时退回 utf-8 */ }
+  }
+  return { text: utf8, enc: 'UTF-8' };
+}
+
+async function loadInto(which, file) {
+  if (!file) return;
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const { text, enc } = decodeBuffer(buf);
+  if (!text.trim()) return toast('文件是空的');
+  const delim = detectDelimiter(text);
+  const rows = parseCSV(text, delim);
+
+  state[which] = { rows, name: file.name, enc, delim };
+  const slot = $(which === 'A' ? '#slotA' : '#slotB');
+  slot.classList.add('loaded');
+  const cols = rows.length ? rows[0].length : 0;
+  slot.innerHTML = `
+    <span class="tag">表 ${which}</span>
+    <span class="file">${escapeHtml(file.name)}</span>
+    <span class="dims">${rows.length - 1} 行 · ${cols} 列 · ${enc} · ${delim === '\t' ? 'Tab' : delim}</span>
+    <input type="file" id="file${which}" accept=".csv,.tsv,.txt,text/csv,text/plain">`;
+  slot.querySelector('input').addEventListener('change', (e) => loadInto(which, e.target.files[0]));
+  slot.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') slot.querySelector('input').click(); });
+  refreshControls();
+}
+
+function refreshControls() {
+  const hasA = !!state.A;
+  const hasB = !!state.B;
+  if (hasA) {
+    const head = state.A.rows[0] || [];
+    $('#keySel').innerHTML = head.map((n, i) => `<option value="${i}">${escapeHtml(n || `列${i + 1}`)}</option>`).join('');
+    $('#keySel').disabled = false;
+  }
+  $('#runBtn').disabled = !(hasA && hasB);
+}
+
+/* ---------- 执行对比 ---------- */
+function run() {
+  const keyIndexA = Number($('#keySel').value);
+  const diff = diffTables(state.A.rows, state.B.rows, {
+    hasHeader: true,
+    keyIndexA,
+    numericTolerant: $('#numTol').checked,
+    ignoreCase: $('#caseTol').checked,
+  });
+  state.diff = diff;
+  state.result = toReportRows(diff);
+  render(diff);
+  $('#result').classList.remove('hidden');
+  toast(summarize(diff));
+  $('#result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function tableHtml(headers, rows, cellClass) {
+  if (!rows.length) return '<div class="empty">没有</div>';
+  const thead = headers ? `<thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>` : '';
+  const body = rows.map((r) => `<tr>${r.map((c, i) => {
+    const cls = cellClass ? cellClass(i) : '';
+    return `<td class="${cls}" title="${escapeHtml(c)}">${escapeHtml(c)}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<table>${thead}<tbody>${body}</tbody></table>`;
+}
+
+function seg(title, count, content, open) {
+  return `<details class="seg" ${open ? 'open' : ''}>
+    <summary>${title}<span class="cnt">${count}</span></summary>
+    <div class="segbody">${content}</div>
+  </details>`;
+}
+
+function render(diff) {
+  const s = diff.stats;
+
+  $('#overview').innerHTML = `
+    <div class="stat a"><span class="k">只在表 A</span><span class="v">${s.onlyA}</span></div>
+    <div class="stat b"><span class="k">只在表 B</span><span class="v">${s.onlyB}</span></div>
+    <div class="stat c"><span class="k">值不同</span><span class="v">${s.changed}</span></div>
+    <div class="stat d"><span class="k">完全一致</span><span class="v">${s.same}</span></div>`;
+
+  const alerts = [];
+  if (s.dupA || s.dupB) {
+    const parts = [];
+    if (s.dupA) parts.push(`表A ${s.dupA} 个`);
+    if (s.dupB) parts.push(`表B ${s.dupB} 个`);
+    alerts.push(`<div class="alert danger"><b>发现重复主键（${parts.join('，')}）</b>——同一个单号出现多次。<br>
+      这种情况下 VLOOKUP 只会取到第一行，而且<b>不会报错</b>，结果悄悄就错了。请先确认重复是数据问题还是业务本身如此。</div>`);
+  }
+  if (s.emptyKeyA || s.emptyKeyB) {
+    alerts.push(`<div class="alert">主键为空的行：表A ${s.emptyKeyA} 行、表B ${s.emptyKeyB} 行。这些行没有参与匹配，已单独列出。</div>`);
+  }
+  if (diff.structDiff.onlyInA.length || diff.structDiff.onlyInB.length) {
+    const a = diff.structDiff.onlyInA.join('、') || '无';
+    const b = diff.structDiff.onlyInB.join('、') || '无';
+    alerts.push(`<div class="alert">两表列结构不同 —— 只在表A的列：${escapeHtml(a)}；只在表B的列：${escapeHtml(b)}。这些列没有参与比较。</div>`);
+  }
+  $('#alerts').innerHTML = alerts.join('');
+
+  const headA = state.A.rows[0] || [];
+  const segs = [];
+
+  if (diff.onlyA.length) {
+    segs.push(seg('只在表 A（表B 里没有）', diff.onlyA.length,
+      tableHtml(headA, diff.onlyA.slice(0, 300).map((x) => x.row)), true));
+  }
+  if (diff.onlyB.length) {
+    segs.push(seg('只在表 B（表A 里没有）', diff.onlyB.length,
+      tableHtml(state.B.rows[0] || [], diff.onlyB.slice(0, 300).map((x) => x.row)), true));
+  }
+  if (diff.changed.length) {
+    const rows = [];
+    for (const c of diff.changed.slice(0, 300)) {
+      for (const cell of c.cells) rows.push([c.key, cell.name, cell.a, cell.b]);
+    }
+    segs.push(seg('值不同', `${diff.changed.length} 行 / ${rows.length} 处`,
+      tableHtml(['主键', '列名', '表A值', '表B值'], rows,
+        (i) => (i === 2 ? 'old' : i === 3 ? 'new' : '')), true));
+  }
+  if (diff.dupA.length || diff.dupB.length) {
+    const rows = [
+      ...diff.dupA.map((d) => ['表A', d.key, String(d.count)]),
+      ...diff.dupB.map((d) => ['表B', d.key, String(d.count)]),
+    ];
+    segs.push(seg('重复主键', rows.length,
+      tableHtml(['所在表', '主键', '出现次数'], rows), true));
+  }
+  if (!segs.length) segs.push('<div class="card"><div class="empty">两张表完全一致，没有需要处理的差异。</div></div>');
+
+  $('#segments').innerHTML = segs.join('');
+}
+
+/* ---------- 导出 ---------- */
+function exportReport() {
+  if (!state.result) return;
+  const csv = addBOM(toCSV(state.result));
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '对比报告.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('报告已导出');
+}
+
+const actions = {
+  run,
+  export: exportReport,
+  reset() {
+    state.A = state.B = state.diff = state.result = null;
+    $('#slotA').className = 'slot';
+    $('#slotB').className = 'slot';
+    $('#slotA').innerHTML = '<span class="tag">表 A</span><span class="big">拖入或点击选择</span><span class="small">通常是「系统导出」或「旧版」</span><input type="file" id="fileA" accept=".csv,.tsv,.txt,text/csv,text/plain">';
+    $('#slotB').innerHTML = '<span class="tag">表 B</span><span class="big">拖入或点击选择</span><span class="small">通常是「手工表」或「新版」</span><input type="file" id="fileB" accept=".csv,.tsv,.txt,text/csv,text/plain">';
+    bindSlot('#slotA', '#fileA', 'A');
+    bindSlot('#slotB', '#fileB', 'B');
+    $('#keySel').innerHTML = '<option>先拖入表 A</option>';
+    $('#keySel').disabled = true;
+    $('#runBtn').disabled = true;
+    $('#result').classList.add('hidden');
+    toast('已清空');
+  },
+};
+
+function bindSlot(slotSel, fileSel, which) {
+  const slot = $(slotSel);
+  $(fileSel).addEventListener('change', (e) => loadInto(which, e.target.files[0]));
+  slot.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') $(fileSel).click(); });
+  for (const ev of ['dragenter', 'dragover']) {
+    slot.addEventListener(ev, (e) => { e.preventDefault(); slot.classList.add('over'); });
+  }
+  for (const ev of ['dragleave', 'drop']) {
+    slot.addEventListener(ev, (e) => { e.preventDefault(); slot.classList.remove('over'); });
+  }
+  slot.addEventListener('drop', (e) => {
+    const f = e.dataTransfer.files[0];
+    if (f) loadInto(which, f);
+  });
+}
+
+bindSlot('#slotA', '#fileA', 'A');
+bindSlot('#slotB', '#fileB', 'B');
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const fn = actions[btn.dataset.act];
+  if (fn) { try { fn(); } catch (err) { toast('出错了：' + err.message); } }
+});
+</script>
+</body>
+</html>
